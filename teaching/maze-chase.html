@@ -1,0 +1,435 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<div style="position:sticky;top:0;z-index:50;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 18px;font:500 14px/1.2 Inter,system-ui,sans-serif;background:#070b17;color:#eef2fc;border-bottom:1px solid rgba(255,255,255,.1)"><a href="../teaching.html" style="color:#6aa8ff;text-decoration:none">← Teaching · M. G. Herabad</a><span style="color:#a8b3cf">Interactive demo · runs in your browser</span></div>
+<meta charset="utf-8">
+<title>Maze Chase Trainer</title>
+<script>(function(){try{var t=localStorage.getItem("theme");if(!t)t=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.setAttribute("data-theme",t)}catch(e){document.documentElement.setAttribute("data-theme","dark")}})();</script>
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<meta name="author" content="Mohammadsadeq Garshasbi Herabad">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:wght@600&display=swap">
+<style>
+/* Layout: a control strip on top, two agents training side by side, one shared win-rate chart underneath. */
+:root {
+  --bg: #F6F4EE; --panel: #FFFFFF; --floor: #FBFAF6; --ink: #14213D; --soft: #5B6678; --line: #DDD8CC;
+  --teal: #0F766E; --orange: #C2410C; --wall: #14213D; --pellet: #8A93A3; --tab: #5B6678; --track: #E9E5DA;
+  --display: "Source Serif 4", Georgia, serif;
+  --text: "IBM Plex Sans", "Segoe UI", Arial, sans-serif;
+  --mono: "JetBrains Mono", "Courier New", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0F172A; --panel: #17223B; --floor: #0B1222; --ink: #EEF1F6; --soft: #9AA7BA; --line: #2B3A58;
+    --teal: #4FC3B5; --orange: #F0935A; --wall: #3A4E78; --pellet: #7C8AA3; --tab: #A9B4C6; --track: #24324F;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0F172A; --panel: #17223B; --floor: #0B1222; --ink: #EEF1F6; --soft: #9AA7BA; --line: #2B3A58;
+  --teal: #4FC3B5; --orange: #F0935A; --wall: #3A4E78; --pellet: #7C8AA3; --tab: #A9B4C6; --track: #24324F;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--text); font-size: 16px; line-height: 1.45; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-block: 28px 40px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 20px; }
+header { display: flex; flex-direction: column; gap: 6px; }
+h1 { font-family: var(--display); font-weight: 600; font-size: clamp(28px, 4vw, 40px); line-height: 1.1; margin: 0; text-wrap: balance; }
+.lede { margin: 0; color: var(--soft); max-width: 68ch; }
+.legend-inline { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.dot { width: 12px; height: 12px; border-radius: 50%; background: var(--teal); display: inline-block; }
+.diamond { width: 10px; height: 10px; background: var(--orange); transform: rotate(45deg); display: inline-block; }
+
+.controls { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: flex-end; }
+.group { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.group.grow { flex: 1 1 220px; }
+.label { font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--soft); display: flex; justify-content: space-between; gap: 12px; }
+.label output { font-family: var(--mono); font-weight: 600; color: var(--ink); letter-spacing: 0; text-transform: none; font-variant-numeric: tabular-nums; }
+.buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+button, select { font: inherit; font-weight: 600; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); padding: 9px 14px; cursor: pointer; }
+button.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); min-width: 96px; }
+button:hover, select:hover { border-color: var(--soft); }
+button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
+input[type="range"] { width: 100%; accent-color: var(--teal); margin: 0; height: 24px; }
+.hint { font-size: 13px; color: var(--soft); margin: 0; }
+
+.agents { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; }
+.agent { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.agent-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+h2 { font-family: var(--display); font-weight: 600; font-size: 24px; margin: 0; }
+.agent[data-kind="tab"] h2 { color: var(--tab); }
+.agent[data-kind="app"] h2 { color: var(--teal); }
+.sub { font-size: 13px; color: var(--soft); margin: 0; }
+.status { font-family: var(--mono); font-size: 13px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line); color: var(--soft); white-space: nowrap; }
+.status[data-o="win"] { color: var(--teal); border-color: var(--teal); }
+.status[data-o="caught"], .status[data-o="diverged"] { color: var(--orange); border-color: var(--orange); }
+.maze { width: 100%; display: block; background: var(--floor); border-radius: 8px; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.stat { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.stat b { font-family: var(--mono); font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.stat span { font-size: 12px; color: var(--soft); }
+.learned { border-top: 1px solid var(--line); padding-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+.learned h3 { font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--soft); margin: 0; }
+.wrow { display: grid; grid-template-columns: 110px 1fr 64px; gap: 10px; align-items: center; font-size: 14px; }
+.wbar { position: relative; height: 12px; background: var(--track); border-radius: 6px; overflow: hidden; }
+.wbar i { position: absolute; top: 0; bottom: 0; left: 50%; width: 0; background: var(--teal); }
+.wbar i.neg { background: var(--orange); }
+.wbar::after { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: var(--soft); }
+.wval { font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right; }
+.tfacts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+.chart-card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+.chart-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; }
+.key { display: flex; gap: 18px; font-size: 14px; font-weight: 600; }
+.key .t { color: var(--tab); } .key .a { color: var(--teal); }
+#chart { width: 100%; height: 260px; display: block; }
+.notes { color: var(--soft); font-size: 14px; max-width: 75ch; margin: 0; }
+.notes b { color: var(--ink); }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Maze Chase Trainer</h1>
+    <p class="lede">Two agents learn the same game at the same time. The <span class="legend-inline"><span class="dot"></span> agent</span> must eat every pellet before the <span class="legend-inline"><span class="diamond"></span> chaser</span> catches it. One stores a Q-table, the other learns four feature weights.</p>
+  </header>
+
+  <section class="controls" aria-label="Training controls">
+    <div class="group">
+      <span class="label">Training</span>
+      <div class="buttons">
+        <button class="primary" id="playBtn" type="button">Start</button>
+        <button id="gameBtn" type="button">Play one game</button>
+        <button id="resetBtn" type="button">Reset learning</button>
+      </div>
+    </div>
+    <div class="group">
+      <label class="label" for="mazeSel">Maze</label>
+      <select id="mazeSel">
+        <option value="tiny">Tiny · 2 pellets</option>
+        <option value="small" selected>Small · 19 pellets</option>
+        <option value="medium">Medium · 64 pellets</option>
+      </select>
+    </div>
+    <div class="group grow">
+      <label class="label" for="speed">Speed <output id="speedOut"></output></label>
+      <input type="range" id="speed" min="0" max="10" step="1" value="3">
+    </div>
+    <div class="group grow">
+      <label class="label" for="alpha">Learning rate α <output id="alphaOut"></output></label>
+      <input type="range" id="alpha" min="0.01" max="1" step="0.01" value="0.1">
+    </div>
+    <div class="group grow">
+      <label class="label" for="eps">Exploration ε <output id="epsOut"></output></label>
+      <input type="range" id="eps" min="0" max="0.5" step="0.01" value="0.02">
+    </div>
+  </section>
+
+  <section class="agents">
+    <article class="agent" data-kind="tab">
+      <div class="agent-head">
+        <div><h2>Tabular Q-learning</h2><p class="sub">One table entry per (agent, chaser, pellets left, action)</p></div>
+        <span class="status" id="tabStatus">waiting</span>
+      </div>
+      <canvas class="maze" id="tabMaze" role="img" aria-label="Maze with the tabular agent training"></canvas>
+      <div class="stats">
+        <div class="stat"><b id="tabGames">0</b><span>games played</span></div>
+        <div class="stat"><b id="tabRate">0%</b><span>won of last 50</span></div>
+        <div class="stat"><b id="tabWins">0</b><span>wins in total</span></div>
+      </div>
+      <div class="learned">
+        <h3>What it has learned</h3>
+        <div class="tfacts">
+          <div class="stat"><b id="tabEntries">0</b><span>table entries stored</span></div>
+          <div class="stat"><b id="tabOnce">0%</b><span>of states visited only once</span></div>
+        </div>
+      </div>
+    </article>
+
+    <article class="agent" data-kind="app">
+      <div class="agent-head">
+        <div><h2>Approximate Q-learning</h2><p class="sub">Q̂(s, a) = w · f(s, a) with four features</p></div>
+        <span class="status" id="appStatus">waiting</span>
+      </div>
+      <canvas class="maze" id="appMaze" role="img" aria-label="Maze with the approximate agent training"></canvas>
+      <div class="stats">
+        <div class="stat"><b id="appGames">0</b><span>games played</span></div>
+        <div class="stat"><b id="appRate">0%</b><span>won of last 50</span></div>
+        <div class="stat"><b id="appWins">0</b><span>wins in total</span></div>
+      </div>
+      <div class="learned">
+        <h3>What it has learned: 4 weights</h3>
+        <div class="wrow"><span>bias</span><div class="wbar"><i id="wb0"></i></div><span class="wval" id="wv0">0.00</span></div>
+        <div class="wrow"><span>danger</span><div class="wbar"><i id="wb1"></i></div><span class="wval" id="wv1">0.00</span></div>
+        <div class="wrow"><span>eats pellet</span><div class="wbar"><i id="wb2"></i></div><span class="wval" id="wv2">0.00</span></div>
+        <div class="wrow"><span>closest pellet</span><div class="wbar"><i id="wb3"></i></div><span class="wval" id="wv3">0.00</span></div>
+      </div>
+    </article>
+  </section>
+
+  <section class="chart-card">
+    <div class="chart-head">
+      <h2>Games won out of the last 50, by training games played</h2>
+      <div class="key"><span class="t">— Tabular</span><span class="a">— Approximate</span></div>
+    </div>
+    <canvas id="chart" role="img" aria-label="Line chart of the rolling win rate of both agents against training games played"></canvas>
+    <p class="hint" id="chartHint">Press Start. Both agents take the same number of moves per second.</p>
+  </section>
+
+  <p class="notes"><b>Things to try.</b> Run slowly to watch single moves, then speed up to see hundreds of games per second. Raise α and reset: both agents learn in fewer games, up to a point. Set it close to 1 and the weights jump around after every move, so the win rate gets worse again. Switch to the medium maze: the table keeps growing and almost every state is new, while four weights are enough to win most games. Wins are counted during training, so exploration (ε) costs some games.</p>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var LAYOUTS = {
+    tiny: ["#######", "#A   .#", "# ## ##", "#.   C#", "#######"],
+    small: ["#########", "#A..#...#", "#.#...#.#", "#.#.#.#.#", "#...#..C#", "#########"],
+    medium: ["###############", "#A....#.......#", "#.##.....##.#.#", "#.#..##.....#.#", "#...#...##.#..#", "#.#...#.....#.#", "#.##.##.##.##.#", "#......C......#", "###############"]
+  };
+  var DR = [-1, 1, 0, 0], DC = [0, 0, -1, 1];
+  var SPEEDS = [1, 2, 5, 12, 30, 80, 250, 1000, 4000, 15000, 60000];
+  var GAMMA = 0.9, CHASE_PROB = 0.5, WINDOW = 50, MAX_ENTRIES = 1500000;
+
+  function buildMaze(rows) {
+    var H = rows.length, W = rows[0].length, n = H * W, m = { H: H, W: W, n: n, wall: new Uint8Array(n), pelletCells: [], bit: new Int16Array(n).fill(-1) };
+    for (var r = 0; r < H; r++) for (var c = 0; c < W; c++) {
+      var ch = rows[r][c], i = r * W + c;
+      if (ch === "#") m.wall[i] = 1;
+      if (ch === ".") { m.bit[i] = m.pelletCells.length; m.pelletCells.push(i); }
+      if (ch === "A") m.agent0 = i;
+      if (ch === "C") m.chaser0 = i;
+    }
+    m.next = new Int32Array(n * 4); m.legal = [];
+    for (var p = 0; p < n; p++) {
+      var lg = [];
+      for (var a = 0; a < 4; a++) {
+        var rr = ((p / W) | 0) + DR[a], cc = (p % W) + DC[a], q = rr * W + cc;
+        var ok = !m.wall[p] && rr >= 0 && rr < H && cc >= 0 && cc < W && !m.wall[q];
+        m.next[p * 4 + a] = ok ? q : p;
+        if (ok) lg.push(a);
+      }
+      m.legal.push(lg);
+    }
+    m.dist = [];
+    for (var s = 0; s < n; s++) {
+      var d = new Int16Array(n).fill(9999);
+      if (!m.wall[s]) {
+        d[s] = 0; var queue = [s];
+        for (var h = 0; h < queue.length; h++) {
+          var cur = queue[h];
+          for (var a2 = 0; a2 < 4; a2++) { var nx = m.next[cur * 4 + a2]; if (d[nx] === 9999) { d[nx] = d[cur] + 1; queue.push(nx); } }
+        }
+      }
+      m.dist.push(d);
+    }
+    m.maxSteps = 4 * H * W;
+    return m;
+  }
+
+  function Game(m) { this.m = m; this.pellets = new Uint8Array(m.n); this.reset(); }
+  Game.prototype.reset = function () {
+    var m = this.m; this.agent = m.agent0; this.chaser = m.chaser0; this.t = 0; this.left = m.pelletCells.length; this.lo = 0; this.hi = 0;
+    this.pellets.fill(0);
+    for (var i = 0; i < m.pelletCells.length; i++) { this.pellets[m.pelletCells[i]] = 1; if (i < 32) this.lo |= (1 << i); else this.hi |= (1 << (i - 32)); }
+  };
+  Game.prototype.key = function () { return this.agent + "," + this.chaser + "," + this.lo + "," + this.hi; };
+  Game.prototype.step = function (a) {
+    var m = this.m, oldA = this.agent, oldC = this.chaser, r = -0.01;
+    this.t++;
+    this.agent = m.next[this.agent * 4 + a];
+    if (this.agent === this.chaser) return { r: -1, done: true, outcome: "caught" };
+    if (this.pellets[this.agent]) {
+      this.pellets[this.agent] = 0; this.left--; r += 0.1;
+      var b = m.bit[this.agent]; if (b < 32) this.lo &= ~(1 << b); else this.hi &= ~(1 << (b - 32));
+      if (this.left === 0) return { r: r + 1, done: true, outcome: "win" };
+    }
+    var opts = m.legal[this.chaser], g;
+    if (Math.random() < CHASE_PROB) {
+      var D = m.dist[this.agent], best = 1e9; g = opts[0];
+      for (var i = 0; i < opts.length; i++) { var dd = D[m.next[this.chaser * 4 + opts[i]]]; if (dd < best) { best = dd; g = opts[i]; } }
+    } else g = opts[(Math.random() * opts.length) | 0];
+    this.chaser = m.next[this.chaser * 4 + g];
+    if (this.chaser === this.agent || (this.chaser === oldA && this.agent === oldC)) return { r: -1, done: true, outcome: "caught" };
+    if (this.t >= m.maxSteps) return { r: r, done: true, outcome: "timeout" };
+    return { r: r, done: false, outcome: null };
+  };
+
+  // Four features of the cell that action a leads to: bias, danger, eats pellet, closest pellet.
+  function features(g, a, out) {
+    var m = g.m, nxt = m.next[g.agent * 4 + a], D = m.dist[nxt];
+    var danger = D[g.chaser] <= 1 ? 1 : 0, closest = 0;
+    if (g.left > 0) { var best = 1e9, pc = m.pelletCells; for (var i = 0; i < pc.length; i++) if (g.pellets[pc[i]] && D[pc[i]] < best) best = D[pc[i]]; closest = best / m.n; }
+    out[0] = 1; out[1] = danger; out[2] = (g.pellets[nxt] && !danger) ? 1 : 0; out[3] = closest;
+  }
+
+  function pick(q, eps) {
+    if (Math.random() < eps) return (Math.random() * 4) | 0;
+    var best = -Infinity, count = 0, choice = 0;
+    for (var a = 0; a < 4; a++) {
+      if (q[a] > best) { best = q[a]; count = 1; choice = a; }
+      else if (q[a] === best) { count++; if (Math.random() * count < 1) choice = a; }
+    }
+    return choice;
+  }
+
+  function Learner(kind, m) {
+    this.kind = kind; this.game = new Game(m); this.games = 0; this.wins = 0; this.recent = []; this.recentWins = 0; this.curve = [];
+    this.last = null; this.diverged = false; this.full = false;
+    if (kind === "tab") { this.Q = new Map(); this.once = 0; } else { this.w = new Float64Array(4); this.F = [new Float64Array(4), new Float64Array(4), new Float64Array(4), new Float64Array(4)]; this.q = new Float64Array(4); this.f = new Float64Array(4); }
+  }
+  Learner.prototype.row = function (key, create) {
+    var row = this.Q.get(key);
+    if (!row && create) { row = new Float32Array(5); this.Q.set(key, row); this.once++; if (this.Q.size >= MAX_ENTRIES) this.full = true; }
+    return row;
+  };
+  Learner.prototype.qvals = function () {
+    var g = this.game;
+    for (var a = 0; a < 4; a++) { features(g, a, this.F[a]); var s = 0; for (var i = 0; i < 4; i++) s += this.w[i] * this.F[a][i]; this.q[a] = s; }
+    return this.q;
+  };
+  // One environment step with a Q-learning update. Returns the outcome when a game ends, else null.
+  Learner.prototype.step = function (alpha, eps) {
+    var g = this.game, res, a, target, i;
+    if (this.kind === "tab") {
+      var row = this.row(g.key(), true);
+      row[4]++; if (row[4] === 2) this.once--;
+      a = pick(row, eps); res = g.step(a);
+      target = res.r;
+      if (res.outcome !== "win" && res.outcome !== "caught") { var nrow = this.row(g.key(), false); if (nrow) target += GAMMA * Math.max(nrow[0], nrow[1], nrow[2], nrow[3]); }
+      row[a] += alpha * (target - row[a]);
+    } else {
+      var q = this.qvals(); a = pick(q, eps);
+      var qa = q[a]; for (i = 0; i < 4; i++) this.f[i] = this.F[a][i];
+      res = g.step(a); target = res.r;
+      if (res.outcome !== "win" && res.outcome !== "caught") { var q2 = this.qvals(); target += GAMMA * Math.max(q2[0], q2[1], q2[2], q2[3]); }
+      var delta = target - qa;
+      for (i = 0; i < 4; i++) {
+        this.w[i] += alpha * delta * this.f[i];
+        if (!isFinite(this.w[i]) || Math.abs(this.w[i]) > 1e6) { this.diverged = true; this.w[i] = Math.max(-1e6, Math.min(1e6, this.w[i] || 0)); }
+      }
+    }
+    if (!res.done) return null;
+    var won = res.outcome === "win" ? 1 : 0;
+    this.games++; this.wins += won; this.last = res.outcome;
+    this.recent.push(won); this.recentWins += won; if (this.recent.length > WINDOW) this.recentWins -= this.recent.shift();
+    this.curve.push(this.recentWins / this.recent.length);
+    g.reset();
+    return res.outcome;
+  };
+  Learner.prototype.rate = function () { return this.recent.length ? this.recentWins / this.recent.length : 0; };
+
+  if (typeof module !== "undefined" && module.exports) { module.exports = { LAYOUTS: LAYOUTS, buildMaze: buildMaze, Learner: Learner }; return; }
+
+  // ---------- page ----------
+  var $ = function (id) { return document.getElementById(id); };
+  var maze, tab, app, running = false, acc = 0, lastTime = 0, pendingGame = 0;
+  var css = function (name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); };
+
+  function resetAll() {
+    maze = buildMaze(LAYOUTS[$("mazeSel").value]);
+    tab = new Learner("tab", maze); app = new Learner("app", maze);
+    acc = 0; pendingGame = 0; sizeCanvases(); render();
+    $("chartHint").textContent = "Press Start. Both agents take the same number of moves per second.";
+  }
+
+  function sizeCanvases() {
+    var dpr = window.devicePixelRatio || 1;
+    ["tabMaze", "appMaze"].forEach(function (id) {
+      var c = $(id), w = c.clientWidth, h = Math.round(w * maze.H / maze.W);
+      c.style.height = h + "px"; c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+    });
+    var ch = $("chart"); ch.width = Math.round(ch.clientWidth * dpr); ch.height = Math.round(ch.clientHeight * dpr);
+  }
+
+  function drawMaze(id, g) {
+    var c = $(id), ctx = c.getContext("2d"), m = g.m, s = c.width / m.W;
+    ctx.clearRect(0, 0, c.width, c.height);
+    ctx.fillStyle = css("--wall");
+    for (var i = 0; i < m.n; i++) if (m.wall[i]) ctx.fillRect((i % m.W) * s, ((i / m.W) | 0) * s, s + 0.5, s + 0.5);
+    ctx.fillStyle = css("--pellet");
+    for (var k = 0; k < m.pelletCells.length; k++) { var p = m.pelletCells[k]; if (g.pellets[p]) { ctx.beginPath(); ctx.arc((p % m.W + 0.5) * s, (((p / m.W) | 0) + 0.5) * s, s * 0.11, 0, 6.3); ctx.fill(); } }
+    var ax = (g.agent % m.W + 0.5) * s, ay = (((g.agent / m.W) | 0) + 0.5) * s;
+    ctx.fillStyle = css("--teal"); ctx.beginPath(); ctx.arc(ax, ay, s * 0.36, 0, 6.3); ctx.fill();
+    var cx = (g.chaser % m.W + 0.5) * s, cy = (((g.chaser / m.W) | 0) + 0.5) * s, r = s * 0.4;
+    ctx.fillStyle = css("--orange"); ctx.beginPath(); ctx.moveTo(cx, cy - r); ctx.lineTo(cx + r, cy); ctx.lineTo(cx, cy + r); ctx.lineTo(cx - r, cy); ctx.closePath(); ctx.fill();
+  }
+
+  function drawChart() {
+    var c = $("chart"), ctx = c.getContext("2d"), dpr = window.devicePixelRatio || 1, W = c.width, H = c.height;
+    var L = 46 * dpr, R = 14 * dpr, T = 10 * dpr, B = 30 * dpr, pw = W - L - R, ph = H - T - B;
+    var maxGames = Math.max(100, tab.games, app.games);
+    ctx.clearRect(0, 0, W, H);
+    ctx.font = (12 * dpr) + "px " + css("--text"); ctx.fillStyle = css("--soft"); ctx.strokeStyle = css("--line"); ctx.lineWidth = dpr;
+    ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    [0, 25, 50, 75, 100].forEach(function (v) { var y = T + ph * (1 - v / 100); ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(L + pw, y); ctx.stroke(); ctx.fillText(v + "%", L - 8 * dpr, y); });
+    ctx.textAlign = "center"; ctx.textBaseline = "top";
+    for (var t = 0; t <= 4; t++) { var gv = Math.round(maxGames * t / 4); ctx.fillText(gv.toLocaleString("en-US"), L + pw * t / 4, T + ph + 8 * dpr); }
+    [[tab, "--tab"], [app, "--teal"]].forEach(function (pair) {
+      var cv = pair[0].curve, n = cv.length; if (!n) return;
+      var stride = Math.max(1, Math.floor(n / 1200));
+      ctx.strokeStyle = css(pair[1]); ctx.lineWidth = 2.5 * dpr; ctx.lineJoin = "round"; ctx.beginPath();
+      for (var i = 0; i < n; i += stride) { var x = L + pw * (i + 1) / maxGames, y = T + ph * (1 - cv[i]); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
+      var xe = L + pw * n / maxGames, ye = T + ph * (1 - cv[n - 1]); ctx.lineTo(xe, ye); ctx.stroke();
+      ctx.fillStyle = css(pair[1]); ctx.beginPath(); ctx.arc(xe, ye, 4 * dpr, 0, 6.3); ctx.fill();
+    });
+  }
+
+  function fmt(n) { return n.toLocaleString("en-US"); }
+  function setStatus(id, L) {
+    var el = $(id), o = L.diverged ? "diverged" : (L.last || "waiting");
+    el.dataset.o = o;
+    el.textContent = o === "win" ? "last game: won" : o === "caught" ? "last game: caught" : o === "timeout" ? "last game: ran out of time" : o === "diverged" ? "weights diverged" : "waiting";
+  }
+  function render() {
+    drawMaze("tabMaze", tab.game); drawMaze("appMaze", app.game); drawChart();
+    $("tabGames").textContent = fmt(tab.games); $("appGames").textContent = fmt(app.games);
+    $("tabWins").textContent = fmt(tab.wins); $("appWins").textContent = fmt(app.wins);
+    $("tabRate").textContent = Math.round(tab.rate() * 100) + "%"; $("appRate").textContent = Math.round(app.rate() * 100) + "%";
+    $("tabEntries").textContent = fmt(tab.Q.size * 4);
+    $("tabOnce").textContent = tab.Q.size ? Math.round(100 * tab.once / tab.Q.size) + "%" : "0%";
+    var scale = Math.max(1.5, Math.abs(app.w[0]), Math.abs(app.w[1]), Math.abs(app.w[2]), Math.abs(app.w[3]));
+    for (var i = 0; i < 4; i++) {
+      var v = app.w[i], bar = $("wb" + i), half = Math.min(50, 50 * Math.abs(v) / scale);
+      bar.className = v < 0 ? "neg" : ""; bar.style.width = half + "%"; bar.style.left = (v < 0 ? 50 - half : 50) + "%";
+      $("wv" + i).textContent = Math.abs(v) >= 1000 ? v.toExponential(0) : (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(2);
+    }
+    setStatus("tabStatus", tab); setStatus("appStatus", app);
+  }
+
+  function setRunning(on) { running = on; $("playBtn").textContent = on ? "Pause" : (tab.games || app.games ? "Resume" : "Start"); if (on) { lastTime = performance.now(); requestAnimationFrame(frame); } }
+
+  function frame(now) {
+    if (!running) return;
+    var alpha = +$("alpha").value, eps = +$("eps").value, speed = SPEEDS[+$("speed").value];
+    acc += Math.min(0.1, (now - lastTime) / 1000) * speed; lastTime = now;
+    var budget = performance.now() + 14, did = false;
+    while (acc >= 1 && performance.now() < budget) {
+      acc -= 1; did = true;
+      var o1 = tab.full ? null : tab.step(alpha, eps), o2 = app.step(alpha, eps);
+      if (pendingGame && (o1 || o2)) { pendingGame--; if (!pendingGame) { setRunning(false); break; } }
+    }
+    if (acc > speed) acc = 0;
+    if (tab.full) $("chartHint").textContent = "The table reached " + fmt(MAX_ENTRIES * 4) + " entries and stopped growing. The tabular agent is paused; reset to start again.";
+    else if (tab.games + app.games > 0) $("chartHint").textContent = "Tabular: " + fmt(tab.games) + " games. Approximate: " + fmt(app.games) + " games. Games differ in length, so the counts drift apart.";
+    if (did) render();
+    if (running) requestAnimationFrame(frame);
+  }
+
+  function showValues() {
+    var sp = SPEEDS[+$("speed").value];
+    $("speedOut").textContent = fmt(sp) + (sp === 1 ? " move/s" : " moves/s");
+    $("alphaOut").textContent = (+$("alpha").value).toFixed(2);
+    $("epsOut").textContent = (+$("eps").value).toFixed(2);
+  }
+
+  $("playBtn").addEventListener("click", function () { pendingGame = 0; setRunning(!running); });
+  $("gameBtn").addEventListener("click", function () { pendingGame = 1; if (!running) setRunning(true); });
+  $("resetBtn").addEventListener("click", function () { setRunning(false); resetAll(); $("playBtn").textContent = "Start"; });
+  $("mazeSel").addEventListener("change", function () { setRunning(false); resetAll(); $("playBtn").textContent = "Start"; });
+  ["speed", "alpha", "eps"].forEach(function (id) { $(id).addEventListener("input", showValues); });
+  window.addEventListener("resize", function () { sizeCanvases(); render(); });
+  if (window.matchMedia) window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function () { render(); });
+  new MutationObserver(function () { render(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+  showValues(); resetAll();
+})();
+</script>
+
+</body></html>
