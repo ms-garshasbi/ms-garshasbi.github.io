@@ -7,7 +7,6 @@
 <meta name="author" content="Mohammadsadeq Garshasbi Herabad">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:wght@600&display=swap">
 <style>
-/* Layout: a control strip on top, two agents training side by side, one shared win-rate chart underneath. */
 :root {
   --bg: #F6F4EE; --panel: #FFFFFF; --floor: #FBFAF6; --ink: #14213D; --soft: #5B6678; --line: #DDD8CC;
   --teal: #0F766E; --orange: #C2410C; --wall: #14213D; --pellet: #8A93A3; --tab: #5B6678; --track: #E9E5DA;
@@ -251,7 +250,6 @@ h2 { font-family: var(--display); font-weight: 600; font-size: 24px; margin: 0; 
     return { r: r, done: false, outcome: null };
   };
 
-  // Four features of the cell that action a leads to: bias, danger, eats pellet, closest pellet.
   function features(g, a, out) {
     var m = g.m, nxt = m.next[g.agent * 4 + a], D = m.dist[nxt];
     var danger = D[g.chaser] <= 1 ? 1 : 0, closest = 0;
@@ -284,7 +282,6 @@ h2 { font-family: var(--display); font-weight: 600; font-size: 24px; margin: 0; 
     for (var a = 0; a < 4; a++) { features(g, a, this.F[a]); var s = 0; for (var i = 0; i < 4; i++) s += this.w[i] * this.F[a][i]; this.q[a] = s; }
     return this.q;
   };
-  // One environment step with a Q-learning update. Returns the outcome when a game ends, else null.
   Learner.prototype.step = function (alpha, eps) {
     var g = this.game, res, a, target, i;
     if (this.kind === "tab") {
@@ -317,7 +314,6 @@ h2 { font-family: var(--display); font-weight: 600; font-size: 24px; margin: 0; 
 
   if (typeof module !== "undefined" && module.exports) { module.exports = { LAYOUTS: LAYOUTS, buildMaze: buildMaze, Learner: Learner }; return; }
 
-  // ---------- page ----------
   var $ = function (id) { return document.getElementById(id); };
   var maze, tab, app, running = false, acc = 0, lastTime = 0, pendingGame = 0;
   var css = function (name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); };
