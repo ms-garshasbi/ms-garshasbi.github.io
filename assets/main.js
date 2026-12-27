@@ -1,10 +1,8 @@
-/* M. G. Herabad — site scripts (no dependencies) */
 (function () {
   "use strict";
   var root = document.documentElement;
   root.classList.remove("no-js");
 
-  /* ---------- Theme toggle ---------- */
   var themeBtn = document.querySelector(".theme-toggle");
   if (themeBtn) {
     themeBtn.addEventListener("click", function () {
@@ -14,7 +12,6 @@
     });
   }
 
-  /* ---------- Mobile menu ---------- */
   var menuBtn = document.querySelector(".menu-toggle");
   var menu = document.querySelector(".menu");
   if (menuBtn && menu) {
@@ -24,11 +21,9 @@
     });
   }
 
-  /* ---------- Footer year ---------- */
   var y = document.getElementById("year");
   if (y) y.textContent = new Date().getFullYear();
 
-  /* ---------- Reveal on scroll ---------- */
   var els = document.querySelectorAll(".reveal");
   if ("IntersectionObserver" in window) {
     var io = new IntersectionObserver(function (entries) {
@@ -41,7 +36,6 @@
     els.forEach(function (el) { el.classList.add("in"); });
   }
 
-  /* ---------- Toast ---------- */
   var toastEl;
   function toast(msg) {
     if (!toastEl) {
@@ -67,7 +61,6 @@
     return Promise.resolve();
   }
 
-  /* ---------- Copy email / citation ---------- */
   document.addEventListener("click", function (ev) {
     var b = ev.target.closest("[data-copy]");
     if (b) {
@@ -88,7 +81,6 @@
     }
   });
 
-  /* ---------- Publication filters + search ---------- */
   var list = document.querySelector("[data-pubs]");
   if (list) {
     var pubs = Array.prototype.slice.call(list.querySelectorAll(".pub"));
@@ -150,7 +142,6 @@
     apply();
   }
 
-  /* ---------- Hero: edge–cloud network animation ---------- */
   var canvas = document.getElementById("net");
   if (canvas && canvas.getContext && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     var ctx = canvas.getContext("2d");
@@ -164,7 +155,6 @@
       canvas.width = W * dpr; canvas.height = H * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       nodes = [];
-      // three tiers: devices (bottom), edge (middle), cloud (top)
       var tiers = [
         { n: Math.max(10, Math.round(W / 70)), y: 0.86, r: 2.2, tier: 0 },
         { n: Math.max(5, Math.round(W / 170)), y: 0.55, r: 3.6, tier: 1 },
@@ -177,7 +167,6 @@
           nodes.push({ x: x, y: yy, bx: x, by: yy, r: t.r, tier: t.tier, ph: Math.random() * 6.28 });
         }
       });
-      // links: each node connects to nearest 1-2 nodes in the tier above
       nodes.forEach(function (a) {
         a.up = nodes.filter(function (b) { return b.tier === a.tier + 1; })
           .sort(function (p, q) { return Math.abs(p.x - a.x) - Math.abs(q.x - a.x); })
@@ -236,7 +225,6 @@
   }
 })();
 
-/* ---------- Theses tabs ---------- */
 (function () {
   var bar = document.querySelector("[data-theses]");
   if (!bar) return;
@@ -257,7 +245,6 @@
   show(location.hash.slice(1));
 })();
 
-/* ---------- Talks filter ---------- */
 (function () {
   var bar = document.querySelector("[data-talks]");
   if (!bar) return;
