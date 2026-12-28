@@ -721,3 +721,4 @@ html[data-theme="light"]{
   --accent:#4a3f7a;--accent-2:#2d2848;--accent-3:#4a3f7a;
   --brand-bar:#f8f7fa;--brand-bar-2:#ffffff;
 }
+.meta-table .th-year{font-weight:600;color:var(--text)}
