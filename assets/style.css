@@ -625,7 +625,7 @@ h1,h2{font-weight:600}
 .rel-head{margin:26px 0 8px;font-size:16.5px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--faint)}
 .sup-item + .sup-item{margin-top:36px;padding-top:36px;border-top:1px solid var(--border)}
 .tk-list{list-style:none;margin:0;padding:0}
-.tk{display:grid;grid-template-columns:64px 1fr;gap:16px;padding:16px 0;border-bottom:1px solid var(--border)}
+.tk{display:grid;grid-template-columns:64px 1fr;gap:16px;padding:16px 0;border-bottom:1px solid var(--border);scroll-margin-top:64px}
 .tk[hidden]{display:none!important}
 .tk time{color:var(--faint);font-size:15px;padding-top:2px}
 .tk-title{margin:0;font-family:"Source Serif 4",Georgia,serif;font-weight:600;font-size:1.06rem;color:var(--text);line-height:1.45}
